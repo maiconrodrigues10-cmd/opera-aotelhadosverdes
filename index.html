@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Monsters: Operação Telhado Verde</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background-color: #202020;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+        .pokemon-frame {
+            background-color: #d11124;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: inset -5px -5px 0px #800a16, 0 10px 20px rgba(0,0,0,0.6);
+            max-width: 650px;
+            width: 100%;
+        }
+        .screen {
+            background-image: url('cenario.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #8cba92;
+            border: 4px solid #284d30;
+            border-radius: 10px;
+            padding: 10px;
+            color: #0f380f;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            position: relative;
+            height: 580px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: background-color 0.5s ease;
+            overflow: hidden;
+        }
+
+        .screen.weather-heatwave { animation: heatwave-pulse 1.5s infinite alternate; }
+        .screen.weather-rain { box-shadow: inset 0 0 40px rgba(0, 100, 255, 0.5), inset 2px 2px 5px rgba(0,0,0,0.2); }
+
+        @keyframes heatwave-pulse {
+            0% { box-shadow: inset 0 0 10px rgba(255, 0, 0, 0.4); }
+            100% { box-shadow: inset 0 0 35px rgba(255, 50, 0, 0.8); }
+        }
+
+        .overlay-menu {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 56, 15, 0.95);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+        }
+        .overlay-menu h1 {
+            font-size: 13px; color: #f8f8d8; margin-bottom: 12px;
+            line-height: 1.5; text-shadow: 2px 2px 0px #000;
+        }
+
+        .header-title {
+            font-size: 8px; text-align: center; margin-bottom: 4px;
+            color: #ffffff; text-shadow: 2px 2px 0px #000; text-transform: uppercase;
+        }
+
+        .hud-box {
+            background-color: rgba(248, 248, 216, 0.95);
+            border: 3px solid #302010; border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 7px; line-height: 1.4;
+        }
+
+        .hp-bar-bg {
+            background-color: #c82020; height: 8px;
+            border-radius: 4px; border: 1px solid #000;
+            margin-top: 3px; overflow: hidden;
+        }
+        .hp-bar-fill { background-color: #20c820; height: 100%; width: 100%; transition: width 0.3s; }
+
+        .battle-stage {
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+        }
+
+        /* Balão de Fala */
+        .speech-bubble {
+            position: absolute; 
+            bottom: 140px; 
+            right: 15px;
+            background-color: #fff; 
+            border: 2px solid #000;
+            border-radius: 8px; 
+            padding: 5px 8px; 
+            font-size: 6px;
+            color: #000; 
+            max-width: 160px; 
+            display: none; 
+            z-index: 5;
+            box-shadow: 2px 2px 0px rgba(0,0,0,0.3);
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            right: 20px;
+            border-width: 6px 6px 0;
+            border-style: solid;
+            border-color: #fff transparent;
+            display: block;
+            width: 0;
+        }
+
+        /* Personagens grandes (120px) e posicionados mais acima (bottom: 20px) */
+        .character-sprite {
+            position: absolute; 
+            bottom: 20px; 
+            height: 120px; 
+            width: auto;
+            image-rendering: pixelated; 
+            transition: transform 0.2s;
+            animation: idle-float 2.5s ease-in-out infinite;
+        }
+
+        #hero-sprite { left: 10px; }
+        #sindico-sprite { right: 15px; display: none; }
+        #lula-sprite { right: 90px; display: none; }
+        #bolsonaro-sprite { right: 0px; display: none; }
+
+        @keyframes idle-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .bottom-section {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .textbox {
+            background-color: rgba(248, 248, 248, 0.95);
+            border: 3px solid #302010; border-radius: 6px;
+            padding: 6px; min-height: 40px; font-size: 6.5px;
+            color: #101010; line-height: 1.4;
+        }
+
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+        .btn-pkmn {
+            font-family: 'Press Start 2P', monospace; font-size: 6.5px;
+            padding: 8px 3px; background-color: #ffffff;
+            border: 2px solid #302010; border-radius: 5px; cursor: pointer;
+            box-shadow: 2px 2px 0px #302010; color: #101010; text-align: center;
+        }
+        .btn-pkmn:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px #302010; }
+        .btn-pkmn:disabled { background-color: #a0a0a0; color: #606060; cursor: not-allowed; box-shadow: none; }
+
+        .sub-selector { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+        .btn-sub { font-size: 5.5px; padding: 6px 2px; background-color: #e2f7e2; }
+    </style>
+</head>
+<body>
+
+<div class="pokemon-frame">
+    <div class="screen" id="main-screen">
+        
+        <!-- Menu Inicial -->
+        <div id="start-menu" class="overlay-menu">
+            <h1>ECO-MONSTERS<br><span style="font-size: 8px; color: #a2e8dd;">TELHADO VERDE</span></h1>
+            <button class="btn-pkmn" onclick="startPhase(1)" style="background:#f8f8d8; margin-bottom:4px; width:85%;">▶ FASE 1 (BAIRRO)</button>
+            <button class="btn-pkmn" id="btn-select-p2" onclick="startPhase(2)" style="background:#a2e8dd; margin-bottom:4px; width:85%; display:none;">▶ FASE 2 (CENTRO)</button>
+            <button class="btn-pkmn" id="btn-select-p3" onclick="startPhase(3)" style="background:#e74c3c; color:#fff; margin-bottom:4px; width:85%; display:none;">▶ FASE 3 (PESADELO)</button>
+            <button class="btn-pkmn" id="btn-select-p4" onclick="startPhase(4)" style="background:#9b59b6; color:#fff; margin-bottom:4px; width:85%; display:none;">▶ FASE 4 (MEGACIDADE)</button>
+            <button class="btn-pkmn" id="btn-select-p5" onclick="startPhase(5)" style="background:#f1c40f; color:#000; width:85%; display:none;">♾️ MODO INFINITO</button>
+        </div>
+
+        <!-- Menu Fim de Jogo -->
+        <div id="end-menu" class="overlay-menu" style="display: none;">
+            <h1 id="end-title">FIM DE JOGO</h1>
+            <p id="end-desc" style="font-size: 7px; margin-bottom: 20px; color: #fff; line-height: 1.5;"></p>
+            <button class="btn-pkmn" id="btn-retry" onclick="resetGame()" style="background:#f8f8d8; padding:8px 15px;">🔄 TENTAR NOVAMENTE</button>
+            <button class="btn-pkmn" id="btn-next-phase" onclick="nextPhase()" style="background:#a2e8dd; padding:8px 15px; display:none;">▶ PRÓXIMA FASE</button>
+        </div>
+
+        <!-- Topo: HUD da Cidade -->
+        <div>
+            <div class="header-title">🔥 DIA <span id="day-val">1</span> - <span id="phase-name">BAIRRO TRANQUILO</span></div>
+
+            <div class="hud-box">
+                <div><strong id="city-name">BAIRRO TRANQUILO</strong> | TAXA CALOR: <span id="heat-rate-val" style="color:#d11124;">+0.4</span>°C/t</div>
+                <div>TEMP: <span id="temp-val">40</span>°C | CLIMA: <span id="weather-val" style="color:#d11124;">NORMAL</span></div>
+                <div class="hp-bar-bg">
+                    <div class="hp-bar-fill" id="temp-bar" style="width: 100%; background-color: #e74c3c;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Arena Central -->
+        <div class="battle-stage">
+            <div class="speech-bubble" id="speech-box"></div>
+            <img id="hero-sprite" class="character-sprite" src="treinador.png" alt="Treinador Eco">
+            <img id="sindico-sprite" class="character-sprite" src="sindico.png" alt="Síndico">
+            <img id="lula-sprite" class="character-sprite" src="lula1.png" alt="Lula">
+            <img id="bolsonaro-sprite" class="character-sprite" src="bolsonaro1.png" alt="Bolsonaro">
+        </div>
+
+        <!-- Base: HUD Energia, Caixa de Texto e Botões -->
+        <div class="bottom-section">
+            <div class="hud-box">
+                <div><strong>TREINADOR ECO</strong> | PONTOS ECO: <span id="eco-pts-val" style="color:#208020;">0</span> 🪙</div>
+                <div>ENERGIA: <span id="energy-val">100</span>/100</div>
+                <div class="hp-bar-bg">
+                    <div class="hp-bar-fill" id="energy-bar" style="width: 100%;"></div>
+                </div>
+                <div style="margin-top: 3px;">TELHADOS: <span id="roofs-val">0</span>/<span id="roofs-needed">5</span> 🌿 <span id="passive-val" style="font-size: 5.5px; color: #208020;">(-0.0°C/t)</span></div>
+            </div>
+
+            <div class="textbox" id="msg-box">Escolha uma ação para começar!</div>
+
+            <!-- Submenus -->
+            <div class="sub-selector" id="plant-menu">
+                <button class="btn-pkmn btn-sub" onclick="plantVegetation('grama')">🌱 GRAMA<br>(-1.5°C | 15 EN)</button>
+                <button class="btn-pkmn btn-sub" onclick="plantVegetation('arbusto')">🌿 ARBUSTO<br>(-2.8°C | 25 EN)</button>
+                <button class="btn-pkmn btn-sub" onclick="plantVegetation('arvore')">🌳 ÁRVORE<br>(-4.2°C | 40 EN)</button>
+            </div>
+
+            <div class="sub-selector" id="shop-menu">
+                <button class="btn-pkmn btn-sub" onclick="buyPowerUp('paint')">🎨 TINTA BRANCA<br>(-0.3°C/t Fix | 30 PT)</button>
+                <button class="btn-pkmn btn-sub" onclick="buyPowerUp('solar')">☀️ PAINEL SOLAR<br>(+10 EN/turn | 45 PT)</button>
+                <button class="btn-pkmn btn-sub" onclick="buyPowerUp('tank')">🛢️ CISTERNA<br>(-1.5°C Instant | 25 PT)</button>
+            </div>
+
+            <!-- Botões Principais -->
+            <div class="controls" id="main-controls">
+                <button class="btn-pkmn" id="btn-plant-open" onclick="openSubMenu('plant-menu')" disabled>🌱 PLANTAR</button>
+                <button class="btn-pkmn" id="btn-convince" onclick="useMove('convince')" disabled>💬 CONVENCER</button>
+                <button class="btn-pkmn" id="btn-shop-open" onclick="openSubMenu('shop-menu')" disabled>🛒 POWER-UPS</button>
+                <button class="btn-pkmn" id="btn-rest" onclick="useMove('rest')" disabled>🍎 REPOSITOR</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let temp = 40;
+    let energy = 100;
+    let roofs = 0;
+    let day = 1;
+    let ecoPoints = 0;
+    let approval = false;
+    let gameActive = false;
+    let currentWeather = 'NORMAL';
+    
+    let passiveCooling = 0.0;
+    let passiveEnergyRegen = 0;
+    let currentHeatIncrease = 0.4;
+    let heatAcceleration = 0.03; // Aceleração gradual do calor restaurada
+    
+    let currentPhase = 1;
+    let maxPhaseUnlocked = parseInt(localStorage.getItem('ecoMonsters_maxPhase')) || 1;
+
+    let phaseConfig = { roofsNeeded: 5, baseHeatIncrease: 0.4, accel: 0.02 };
+
+    const quotesSindico = [
+        "A infiltração vai estragar o prédio!",
+        "Isso vai aumentar o condomínio?",
+        "Hum... até que as plantas ficam bonitas.",
+        "Aprovado! Mas sem barulho na obra!"
+    ];
+
+    const quotesPoliticos = [
+        "Isso dá votos na próxima eleição?",
+        "Precisamos analisar a verba orçamentária...",
+        "Aprovamos o projeto de lei verde!",
+        "Pela primeira vez concordamos em algo!"
+    ];
+
+    function checkSaveProgress() {
+        if (maxPhaseUnlocked >= 2) document.getElementById('btn-select-p2').style.display = 'block';
+        if (maxPhaseUnlocked >= 3) document.getElementById('btn-select-p3').style.display = 'block';
+        if (maxPhaseUnlocked >= 4) document.getElementById('btn-select-p4').style.display = 'block';
+        if (maxPhaseUnlocked >= 5) document.getElementById('btn-select-p5').style.display = 'block';
+    }
+
+    function saveProgress(phaseUnlocked) {
+        if (phaseUnlocked > maxPhaseUnlocked) {
+            maxPhaseUnlocked = phaseUnlocked;
+            localStorage.setItem('ecoMonsters_maxPhase', maxPhaseUnlocked);
+        }
+    }
+
+    function showSpeech(text) {
+        const bubble = document.getElementById('speech-box');
+        bubble.innerText = text;
+        bubble.style.display = 'block';
+        setTimeout(() => { bubble.style.display = 'none'; }, 3000);
+    }
+
+    function startPhase(phaseNum) {
+        currentPhase = phaseNum;
+        const screen = document.getElementById('main-screen');
+        const btnConvince = document.getElementById('btn-convince');
+        
+        if (currentPhase === 1) {
+            phaseConfig = { roofsNeeded: 5, baseHeatIncrease: 0.4, accel: 0.02 };
+            screen.style.backgroundImage = "url('cenario.png')";
+            document.getElementById('city-name').innerText = "BAIRRO TRANQUILO";
+            btnConvince.innerText = "💬 CONVENCER";
+        } else if (currentPhase === 2) {
+            phaseConfig = { roofsNeeded: 8, baseHeatIncrease: 0.5, accel: 0.04 };
+            screen.style.backgroundImage = "url('cenario2.png')";
+            document.getElementById('city-name').innerText = "CENTRO URBANO";
+            btnConvince.innerText = "💬 CONVENCER";
+        } else if (currentPhase === 3) {
+            phaseConfig = { roofsNeeded: 12, baseHeatIncrease: 0.7, accel: 0.06 };
+            screen.style.backgroundImage = "url('cenario3.png')";
+            document.getElementById('city-name').innerText = "DISTRITO INDUSTRIAL";
+            btnConvince.innerText = "💬 CONVENCER";
+        } else if (currentPhase === 4) {
+            phaseConfig = { roofsNeeded: 15, baseHeatIncrease: 0.9, accel: 0.08 };
+            screen.style.backgroundImage = "url('cenario4.png')";
+            document.getElementById('city-name').innerText = "MEGACIDADE";
+            btnConvince.innerText = "💬 CONVOCAR POLÍTICOS";
+        } else if (currentPhase === 5) {
+            phaseConfig = { roofsNeeded: 999, baseHeatIncrease: 0.5, accel: 0.10 };
+            screen.style.backgroundImage = "url('cenario4.png')";
+            document.getElementById('city-name').innerText = "MODO INFINITO";
+            btnConvince.innerText = "💬 CONVOCAR POLÍTICOS";
+        }
+
+        document.getElementById('roofs-needed').innerText = phaseConfig.roofsNeeded === 999 ? "∞" : phaseConfig.roofsNeeded;
+        document.getElementById('start-menu').style.display = 'none';
+        document.getElementById('end-menu').style.display = 'none';
+        
+        gameActive = true;
+        resetStats();
+        enableAll();
+        updateUI();
+        setMessage("Fase " + currentPhase + " iniciada! O calor acelera a cada dia!");
+    }
+
+    function resetStats() {
+        temp = 40; energy = 100; roofs = 0; day = 1; ecoPoints = 20;
+        approval = false; passiveCooling = 0.0; passiveEnergyRegen = 0;
+        currentHeatIncrease = phaseConfig.baseHeatIncrease;
+        heatAcceleration = phaseConfig.accel;
+        currentWeather = 'NORMAL';
+        closeSubMenus();
+    }
+
+    function resetGame() { startPhase(currentPhase); }
+    function nextPhase() { startPhase(currentPhase + 1); }
+
+    function nextTurn() {
+        day += 1;
+        
+        // Sistema de aumento gradual do calor
+        currentHeatIncrease += heatAcceleration;
+        temp += currentHeatIncrease;
+        temp -= passiveCooling;
+        energy = Math.min(100, energy + passiveEnergyRegen);
+        ecoPoints += 10;
+
+        const rand = Math.random();
+        let weatherMsg = "";
+        
+        if (rand < 0.20) {
+            currentWeather = 'ONDA DE CALOR';
+            temp += 1.5;
+            weatherMsg = " ☀️ ONDA DE CALOR (+1.5°C)!";
+        } else if (rand < 0.35) {
+            currentWeather = 'CHUVA';
+            temp = Math.max(25, temp - 1.0);
+            energy = Math.min(100, energy + 15);
+            weatherMsg = " 🌧️ CHUVA (-1.0°C / +15 EN)!";
+        } else {
+            currentWeather = 'NORMAL';
+        }
+
+        document.getElementById('weather-val').innerText = currentWeather;
+        return weatherMsg;
+    }
+
+    function updateUI() {
+        if (!gameActive) return;
+
+        document.getElementById('day-val').innerText = day;
+        document.getElementById('temp-val').innerText = temp.toFixed(1);
+        document.getElementById('energy-val').innerText = energy;
+        document.getElementById('roofs-val').innerText = roofs;
+        document.getElementById('eco-pts-val').innerText = ecoPoints;
+        document.getElementById('heat-rate-val').innerText = "+" + currentHeatIncrease.toFixed(2);
+        document.getElementById('passive-val').innerText = "(-" + passiveCooling.toFixed(1) + "°C/t)";
+
+        const tempPercent = Math.min(100, Math.max(0, ((temp - 25) / 20) * 100));
+        document.getElementById('temp-bar').style.width = tempPercent + '%';
+        document.getElementById('energy-bar').style.width = Math.max(0, energy) + '%';
+
+        const screen = document.getElementById('main-screen');
+        screen.classList.remove('weather-heatwave', 'weather-rain');
+        if (currentWeather === 'ONDA DE CALOR') screen.classList.add('weather-heatwave');
+        if (currentWeather === 'CHUVA') screen.classList.add('weather-rain');
+
+        const sindico = document.getElementById('sindico-sprite');
+        const lula = document.getElementById('lula-sprite');
+        const bolsonaro = document.getElementById('bolsonaro-sprite');
+
+        if (currentPhase >= 4) {
+            sindico.style.display = 'none';
+            lula.style.display = approval ? 'block' : 'none';
+            bolsonaro.style.display = approval ? 'block' : 'none';
+        } else {
+            sindico.style.display = approval ? 'block' : 'none';
+            lula.style.display = 'none';
+            bolsonaro.style.display = 'none';
+        }
+
+        if (currentPhase !== 5 && roofs >= phaseConfig.roofsNeeded && temp <= 28) {
+            saveProgress(currentPhase + 1);
+            endGame(true, "🎉 VITÓRIA! Você venceu a fase esfriando a cidade em " + day + " dias!");
+        } else if (energy <= 0) {
+            endGame(false, "😵 EXAUSTÃO! Sua energia acabou no dia " + day + ".");
+        } else if (temp >= 45) {
+            endGame(false, "🔥 COLAPSO TÉRMICO! A temperatura atingiu 45°C no dia " + day + ".");
+        }
+    }
+
+    function endGame(victory, message) {
+        gameActive = false;
+        disableAll();
+        closeSubMenus();
+        const endMenu = document.getElementById('end-menu');
+        
+        document.getElementById('end-title').innerText = victory ? "VITÓRIA!" : "FIM DE JOGO";
+        document.getElementById('end-desc').innerText = message;
+        
+        if (victory && currentPhase < 5) {
+            document.getElementById('btn-next-phase').style.display = 'block';
+            document.getElementById('btn-retry').style.display = 'none';
+        } else {
+            document.getElementById('btn-next-phase').style.display = 'none';
+            document.getElementById('btn-retry').style.display = 'block';
+        }
+        
+        endMenu.style.display = 'flex';
+    }
+
+    function setMessage(text) { document.getElementById('msg-box').innerText = text; }
+
+    function openSubMenu(menuId) {
+        closeSubMenus();
+        document.getElementById(menuId).style.display = 'grid';
+        document.getElementById('main-controls').style.display = 'none';
+    }
+
+    function closeSubMenus() {
+        document.getElementById('plant-menu').style.display = 'none';
+        document.getElementById('shop-menu').style.display = 'none';
+        document.getElementById('main-controls').style.display = 'grid';
+    }
+
+    function plantVegetation(type) {
+        if (!gameActive) return;
+        if (!approval) {
+            closeSubMenus();
+            return setMessage("Você precisa de PERMISSÃO autorizada antes de plantar!");
+        }
+
+        let cost = 0, tempReduce = 0, plantPassive = 0, name = "";
+        if (type === 'grama') { cost = 15; tempReduce = 1.5; plantPassive = 0.1; name = "Grama"; }
+        if (type === 'arbusto') { cost = 25; tempReduce = 2.8; plantPassive = 0.2; name = "Arbusto"; }
+        if (type === 'arvore') { cost = 40; tempReduce = 4.2; plantPassive = 0.3; name = "Árvore"; }
+
+        if (energy < cost) return setMessage("Energia insuficiente!");
+
+        energy -= cost;
+        roofs += 1;
+        temp -= tempReduce;
+        passiveCooling += plantPassive;
+        approval = false;
+        ecoPoints += 15;
+        
+        closeSubMenus();
+        let climateMsg = nextTurn();
+        setMessage("Plantou " + name + "! Temp -" + tempReduce + "°C." + climateMsg);
+        updateUI();
+    }
+
+    function buyPowerUp(item) {
+        if (!gameActive) return;
+
+        if (item === 'paint' && ecoPoints >= 30) {
+            ecoPoints -= 30;
+            passiveCooling += 0.3;
+            setMessage("Comprou Tinta Refletiva! -0.3°C/turno permanente.");
+        } else if (item === 'solar' && ecoPoints >= 45) {
+            ecoPoints -= 45;
+            passiveEnergyRegen += 10;
+            setMessage("Instalou Painéis Solares! +10 Energia/turno.");
+        } else if (item === 'tank' && ecoPoints >= 25) {
+            ecoPoints -= 25;
+            temp -= 1.5;
+            setMessage("Usou Cisterna! Temperatura -1.5°C imediato.");
+        } else {
+            return setMessage("Pontos Eco insuficientes!");
+        }
+
+        closeSubMenus();
+        updateUI();
+    }
+
+    function useMove(move) {
+        if (!gameActive) return;
+        let actionMsg = "";
+
+        if (move === 'convince') {
+            if (energy < 10) return setMessage("Energia muito baixa!");
+            energy -= 10;
+            
+            if (Math.random() < 0.65) {
+                approval = true;
+                const quotes = currentPhase >= 4 ? quotesPoliticos : quotesSindico;
+                showSpeech(quotes[Math.floor(Math.random() * quotes.length)]);
+                actionMsg = "Aprovação CONCEDIDA!";
+            } else {
+                showSpeech("Agora não! Volte mais tarde.");
+                actionMsg = "Aprovação NEGADA! Perdeu tempo.";
+            }
+        } else if (move === 'rest') {
+            energy = Math.min(100, energy + 30);
+            actionMsg = "Descansou! +30 Energia.";
+        }
+
+        let climateMsg = nextTurn();
+        setMessage(actionMsg + climateMsg);
+        updateUI();
+    }
+
+    function enableAll() {
+        document.getElementById('btn-plant-open').disabled = false;
+        document.getElementById('btn-convince').disabled = false;
+        document.getElementById('btn-shop-open').disabled = false;
+        document.getElementById('btn-rest').disabled = false;
+    }
+
+    function disableAll() {
+        document.getElementById('btn-plant-open').disabled = true;
+        document.getElementById('btn-convince').disabled = true;
+        document.getElementById('btn-shop-open').disabled = true;
+        document.getElementById('btn-rest').disabled = true;
+    }
+
+    checkSaveProgress();
+</script>
+
+</body>
+</html>
